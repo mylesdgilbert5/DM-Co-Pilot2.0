@@ -1,0 +1,2893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Patchwork DM Co-Pilot</title>
+  <style>
+    /* =========================================================================
+       PURE OFFLINE-READY CSS — DARK SLATE & WARM GOLD TABLETOP THEME
+       ========================================================================= */
+    :root {
+      --bg-base: #0b0e14;
+      --bg-surface: #131823;
+      --bg-elevated: #1a2130;
+      --bg-input: #0e121b;
+      --border: #263044;
+      --border-strong: #374663;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --text-dim: #6b7280;
+      --amber: #f59e0b;
+      --amber-light: #fcd34d;
+      --amber-pale: #fef08a;
+      --emerald: #10b981;
+      --emerald-light: #34d399;
+      --sky: #38bdf8;
+      --sky-light: #7dd3fc;
+      --red: #ef4444;
+      --radius-sm: 0.45rem;
+      --radius-md: 0.7rem;
+      --radius-lg: 0.95rem;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Bulletproof hidden / closed modal guard */
+    .hidden,
+    .modal-backdrop.hidden {
+      display: none !important;
+      pointer-events: none !important;
+    }
+
+    button {
+      font-family: inherit;
+      touch-action: manipulation;
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: transparent;
+      color: inherit;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    input, select, textarea {
+      font-family: inherit;
+      color: var(--text-main);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      outline: none;
+      transition: border-color 0.14s ease;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--amber); }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-base); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+
+    /* APP SHELL */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* 1. HEADER */
+    .app-header {
+      flex: 0 0 auto;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.45rem 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      z-index: 30;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 1.9rem;
+      height: 1.9rem;
+      border-radius: 0.6rem;
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #09090b;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.28);
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-title span { color: var(--amber-light); }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      padding: 0.14rem 0.46rem;
+      border-radius: 9999px;
+      font-size: 0.64rem;
+      font-weight: 600;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .status-dot {
+      width: 0.4rem;
+      height: 0.4rem;
+      border-radius: 9999px;
+      background: var(--text-dim);
+      flex-shrink: 0;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(1.25); }
+    }
+    .pulse-dot { animation: pulseDot 1.15s ease-in-out infinite; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.32rem;
+      flex-shrink: 0;
+    }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.32rem;
+      padding: 0.4rem 0.65rem;
+      border-radius: var(--radius-md);
+      font-size: 0.74rem;
+      font-weight: 600;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .btn-primary { background: var(--amber); color: #09090b; border-color: var(--amber); font-weight: 700; }
+    .btn-primary:hover { background: #fbbf24; }
+    .btn-danger { background: #dc2626; color: #fff; border-color: #ef4444; }
+    .btn-danger:hover { background: #ef4444; }
+    .btn-secondary { background: var(--bg-elevated); color: var(--text-main); border-color: var(--border); }
+    .btn-secondary:hover { background: #232c40; border-color: var(--border-strong); }
+    .btn-emerald { background: rgba(6, 78, 59, 0.55); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45); }
+    .btn-emerald:hover { background: rgba(6, 95, 70, 0.75); }
+    .btn-sky { background: rgba(12, 74, 110, 0.55); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
+    .btn-sky:hover { background: rgba(7, 89, 133, 0.75); }
+    .btn-ghost-danger { background: var(--bg-elevated); color: var(--text-muted); border-color: var(--border); }
+    .btn-ghost-danger:hover { background: rgba(127, 29, 29, 0.55); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+
+    .btn-key { position: relative; }
+    .key-missing-dot {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 0.52rem;
+      height: 0.52rem;
+      border-radius: 9999px;
+      background: var(--amber);
+      border: 2px solid var(--bg-surface);
+    }
+
+    .hide-xs { display: none; }
+    @media (min-width: 560px) {
+      .hide-xs { display: inline; }
+      .app-header { padding: 0.5rem 0.95rem; }
+    }
+
+    /* 2. TOOLBAR */
+    .toolbar {
+      flex: 0 0 auto;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.42rem 0.7rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+
+    .mode-group, .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.28rem;
+    }
+
+    .mode-pill {
+      padding: 0.28rem 0.54rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.69rem;
+      font-weight: 600;
+      background: var(--bg-base);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .mode-pill:hover { color: var(--text-main); border-color: var(--border-strong); }
+    .mode-pill.is-active {
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--amber-light);
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    .toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.34rem 0.56rem;
+      border-radius: var(--radius-md);
+      font-size: 0.69rem;
+      font-weight: 600;
+      background: var(--bg-base);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .toggle-btn:hover { color: var(--text-main); }
+    .toggle-btn.is-on-auto { background: rgba(6, 78, 59, 0.55); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.55); }
+    .toggle-btn.is-on-web { background: rgba(12, 74, 110, 0.55); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.55); }
+
+    .toggle-dot {
+      width: 0.42rem;
+      height: 0.42rem;
+      border-radius: 9999px;
+      background: var(--text-dim);
+      flex-shrink: 0;
+    }
+    .toggle-btn.is-on-auto .toggle-dot { background: var(--emerald-light); }
+    .toggle-btn.is-on-web .toggle-dot { background: var(--sky); }
+
+    .count-pill {
+      padding: 0.05rem 0.36rem;
+      border-radius: 0.35rem;
+      background: var(--bg-base);
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      color: var(--amber-light);
+    }
+
+    /* 3. RESPONSE STAGE */
+    .response-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0.6rem 0.7rem;
+    }
+
+    .response-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 0.8rem;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .response-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .response-meta-group {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-width: 0;
+    }
+
+    .mode-badge {
+      padding: 0.16rem 0.48rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--amber-light);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      flex-shrink: 0;
+    }
+
+    .stream-dot {
+      width: 0.48rem;
+      height: 0.48rem;
+      border-radius: 9999px;
+      background: var(--emerald-light);
+      flex-shrink: 0;
+    }
+
+    .response-meta {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-panel {
+      margin-bottom: 0.7rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      padding: 0.4rem;
+      max-height: 12.5rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.32rem;
+    }
+
+    .history-item {
+      width: 100%;
+      text-align: left;
+      padding: 0.42rem 0.58rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+    }
+    .history-item:hover { background: var(--bg-elevated); border-color: var(--border-strong); }
+    .history-item-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.64rem;
+      color: var(--text-muted);
+      margin-bottom: 0.12rem;
+    }
+    .history-item-badge { font-weight: 700; color: var(--amber-light); text-transform: uppercase; }
+    .history-item-text { font-size: 0.74rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .selected-line-ref {
+      margin-bottom: 0.6rem;
+      padding: 0.42rem 0.62rem;
+      border-radius: var(--radius-md);
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      font-size: 0.74rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.42rem;
+    }
+    .selected-line-label {
+      color: var(--amber-light);
+      font-weight: 700;
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding-top: 0.08rem;
+      flex-shrink: 0;
+    }
+
+    /* STRUCTURED RESPONSE CARDS */
+    .gm-response {
+      font-size: 0.85rem;
+      line-height: 1.52;
+      color: #e5e7eb;
+      word-break: break-word;
+    }
+    .gm-response p { margin: 0 0 0.38rem 0; }
+    .gm-response p:last-child { margin-bottom: 0; }
+    .gm-response strong { color: var(--amber-light); font-weight: 600; }
+    .gm-response em { color: var(--text-muted); }
+    .gm-response ul { margin: 0.22rem 0 0.38rem 0; padding-left: 1.15rem; }
+    .gm-response li { margin-bottom: 0.2rem; }
+
+    .improv-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72em;
+      font-weight: 700;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 0.03rem 0.3rem;
+      border-radius: 0.32rem;
+      vertical-align: middle;
+    }
+
+    .gm-section {
+      border-radius: var(--radius-md);
+      padding: 0.65rem 0.8rem;
+      margin-bottom: 0.6rem;
+    }
+    .gm-section:last-child { margin-bottom: 0; }
+
+    .gm-section-title {
+      font-size: 0.69rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 0.42rem;
+      display: flex;
+      align-items: center;
+      gap: 0.32rem;
+    }
+
+    /* 1. Key Info Card (Gold Priority) */
+    .gm-section-keyinfo {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(217, 119, 6, 0.07));
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      border-left: 4px solid var(--amber);
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.15);
+    }
+    .gm-section-keyinfo .gm-section-title { color: #fde68a; }
+
+    .keyinfo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.38rem;
+    }
+    .keyinfo-row {
+      background: rgba(11, 14, 20, 0.84);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      border-radius: var(--radius-sm);
+      padding: 0.36rem 0.52rem;
+      font-size: 0.77rem;
+      line-height: 1.38;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.28rem;
+    }
+    .keyinfo-label {
+      color: #fbbf24;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.66rem;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+    .keyinfo-val { color: #f9fafb; font-weight: 500; }
+
+    .keyinfo-pill {
+      font-family: var(--font-mono);
+      color: var(--amber-pale);
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.36);
+      padding: 0.02rem 0.28rem;
+      border-radius: 0.28rem;
+      font-size: 0.9em;
+    }
+
+    /* 2. Quick Glance */
+    .gm-section-glance {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      border-left: 3px solid var(--amber);
+    }
+    .gm-section-glance .gm-section-title { color: #fbbf24; }
+
+    /* 3. Mechanics */
+    .gm-section-mechanics {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      border-left: 3px solid var(--emerald);
+    }
+    .gm-section-mechanics .gm-section-title { color: var(--emerald-light); }
+
+    /* 4. Say / Describe */
+    .gm-section-say {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-left: 3px solid var(--sky);
+    }
+    .gm-section-say .gm-section-title { color: var(--sky-light); }
+
+    /* 5. Lore & Notes */
+    .gm-section-lore {
+      background: rgba(17, 22, 33, 0.78);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.79rem;
+    }
+    .gm-section-lore .gm-section-title { color: #94a3b8; }
+    .gm-section-lore strong { color: #d1d5db; }
+
+    .citations-bar {
+      margin-top: 0.7rem;
+      padding-top: 0.55rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.32rem;
+      font-size: 0.69rem;
+    }
+    .citation-chip {
+      padding: 0.14rem 0.48rem;
+      border-radius: var(--radius-sm);
+      background: rgba(12, 74, 110, 0.5);
+      color: var(--sky-light);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      text-decoration: none;
+      max-width: 210px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .citation-chip:hover { background: rgba(7, 89, 133, 0.75); }
+
+    /* 4. COMMAND BOX */
+    .command-bar {
+      flex: 0 0 auto;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      padding: 0.45rem 0.7rem;
+      position: relative;
+      z-index: 20;
+    }
+
+    .slash-menu {
+      position: absolute;
+      bottom: 100%;
+      left: 0.7rem;
+      right: 0.7rem;
+      margin-bottom: 0.32rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.55);
+      max-height: 13.5rem;
+      overflow-y: auto;
+      z-index: 40;
+    }
+
+    .slash-option {
+      width: 100%;
+      text-align: left;
+      padding: 0.48rem 0.7rem;
+      font-size: 0.74rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .slash-option:last-child { border-bottom: none; }
+    .slash-option:hover { background: rgba(245, 158, 11, 0.16); }
+    .slash-cmd { font-family: var(--font-mono); font-weight: 700; color: var(--amber-light); flex-shrink: 0; }
+    .slash-desc { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .input-row { display: flex; align-items: center; gap: 0.42rem; width: 100%; }
+    .command-input { flex: 1 1 auto; min-width: 0; padding: 0.48rem 0.7rem; font-size: 0.81rem; }
+
+    /* 5. LIVE TRANSCRIPT PANEL */
+    .transcript-panel {
+      flex: 0 0 auto;
+      height: 34dvh;
+      min-height: 195px;
+      max-height: 330px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .transcript-header {
+      flex: 0 0 auto;
+      padding: 0.36rem 0.7rem;
+      background: #10141f;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+    }
+
+    .transcript-title-group { display: flex; align-items: center; gap: 0.42rem; min-width: 0; }
+    .transcript-title { font-size: 0.67rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #e5e7eb; flex-shrink: 0; }
+    .transcript-status { font-size: 0.67rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .transcript-controls { display: flex; align-items: center; gap: 0.32rem; flex-shrink: 0; }
+    .context-select { padding: 0.2rem 0.38rem; font-family: var(--font-mono); font-size: 0.67rem; border-radius: var(--radius-sm); }
+
+    .transcript-body-wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+    .transcript-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0.42rem 0.52rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.32rem;
+    }
+
+    .transcript-empty { margin: auto; text-align: center; color: var(--text-dim); padding: 0.7rem; font-size: 0.74rem; }
+    .transcript-empty strong { color: var(--amber-light); }
+
+    .transcript-row {
+      width: 100%;
+      text-align: left;
+      padding: 0.4rem 0.56rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      gap: 0.48rem;
+    }
+    .transcript-row:hover { background: var(--bg-elevated); }
+    .transcript-row.is-selected {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.14);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+    }
+
+    .transcript-time { font-family: var(--font-mono); font-size: 0.63rem; color: var(--text-dim); padding-top: 0.1rem; flex-shrink: 0; }
+    .transcript-text { font-size: 0.77rem; color: #e5e7eb; line-height: 1.36; word-break: break-word; }
+
+    .jump-latest-btn {
+      position: absolute;
+      bottom: 0.45rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      padding: 0.26rem 0.72rem;
+      border-radius: 9999px;
+      background: var(--amber);
+      color: #09090b;
+      font-size: 0.69rem;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    }
+
+    .interim-row {
+      flex: 0 0 auto;
+      padding: 0.38rem 0.7rem;
+      background: var(--bg-base);
+      border-top: 1px dashed rgba(245, 158, 11, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 0.48rem;
+      min-width: 0;
+      font-size: 0.74rem;
+    }
+
+    .mic-meter-wrap {
+      width: 2.3rem;
+      height: 0.36rem;
+      border-radius: 9999px;
+      background: #1f2937;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .mic-meter-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--emerald), var(--amber));
+      transition: width 0.07s linear;
+    }
+
+    .interim-text {
+      color: var(--text-muted);
+      font-style: italic;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .interim-text.is-error { color: var(--amber-light); font-style: normal; font-weight: 600; }
+
+    .manual-row {
+      flex: 0 0 auto;
+      padding: 0.35rem 0.52rem;
+      background: #10141f;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.38rem;
+    }
+    .manual-input { flex: 1 1 auto; min-width: 0; padding: 0.36rem 0.62rem; font-size: 0.75rem; }
+
+    /* 6. MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.76);
+      backdrop-filter: blur(4px);
+      display: flex;
+    }
+    .modal-backdrop.align-right { justify-content: flex-end; }
+    .modal-backdrop.align-center { align-items: center; justify-content: center; padding: 1rem; }
+
+    .bible-drawer {
+      width: 100%;
+      max-width: 42rem;
+      height: 100%;
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      box-shadow: -10px 0 35px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 27rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.1rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .modal-head {
+      padding: 0.8rem 0.95rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .modal-title { margin: 0; font-size: 0.98rem; font-weight: 700; color: var(--amber-light); }
+    .modal-sub { margin: 0.14rem 0 0 0; font-size: 0.71rem; color: var(--text-muted); }
+
+    .bible-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 0.8rem 0.95rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .bible-block {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.65rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.36rem;
+    }
+    .bible-block-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .bible-label { font-size: 0.74rem; font-weight: 600; color: var(--amber-light); }
+    .bible-textarea {
+      width: 100%;
+      padding: 0.52rem;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      line-height: 1.44;
+      resize: vertical;
+      background: var(--bg-surface);
+    }
+
+    .modal-foot {
+      padding: 0.7rem 0.95rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+    }
+    .modal-foot-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.38rem; }
+
+    .field-group { display: flex; flex-direction: column; gap: 0.28rem; }
+    .field-label { font-size: 0.74rem; font-weight: 600; color: #d1d5db; }
+    .field-input { width: 100%; padding: 0.5rem 0.72rem; font-size: 0.81rem; }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 1.2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      padding: 0.48rem 0.95rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+      font-size: 0.75rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+      max-width: 90vw;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .toast.is-visible { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. HEADER -->
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L3 7v10l9 5 9-5V7l-9-5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 22V12m0 0L3 7m9 5l9-5" />
+          </svg>
+        </div>
+        <div class="brand-title-row">
+          <h1 class="brand-title">Patchwork <span>DM Co-Pilot</span></h1>
+          <span id="statusBadge" class="status-badge">
+            <span id="statusDot" class="status-dot"></span>
+            <span id="statusText">Idle</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="toggleListenBtn" type="button" class="btn btn-primary">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+          </svg>
+          <span id="toggleListenText" class="hide-xs">Start Mic</span>
+        </button>
+
+        <button id="pauseListenBtn" type="button" class="btn btn-secondary hidden">
+          <span id="pauseListenText">Pause</span>
+        </button>
+
+        <button id="openBibleBtn" type="button" class="btn btn-secondary">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#f59e0b" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          <span class="hide-xs">Bible</span>
+        </button>
+
+        <button id="openApiBtn" type="button" class="btn btn-secondary btn-key" title="Gemini API Key &amp; Voice Settings">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#f59e0b" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+          </svg>
+          <span class="hide-xs">Key</span>
+          <span id="apiKeyMissingDot" class="key-missing-dot hidden"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. TOOLBAR -->
+    <section class="toolbar">
+      <div id="modeSelector" class="mode-group">
+        <button type="button" data-mode="quick" class="mode-pill is-active">Quick</button>
+        <button type="button" data-mode="combat" class="mode-pill">Combat</button>
+        <button type="button" data-mode="npc" class="mode-pill">NPC</button>
+        <button type="button" data-mode="lore" class="mode-pill">Lore</button>
+        <button type="button" data-mode="rules" class="mode-pill">Rules</button>
+      </div>
+
+      <div class="toolbar-actions">
+        <button id="autoRespondBtn" type="button" class="toggle-btn" aria-pressed="false">
+          <span class="toggle-dot"></span>
+          <span id="autoRespondLabel">Auto: OFF</span>
+        </button>
+
+        <button id="webLoreBtn" type="button" class="toggle-btn" aria-pressed="false">
+          <span class="toggle-dot"></span>
+          <span id="webLoreLabel">Web Lore: OFF</span>
+        </button>
+
+        <button id="generateBtn" type="button" class="btn btn-primary">Generate</button>
+        <button id="copyResponseBtn" type="button" class="btn btn-secondary hidden">Copy</button>
+
+        <button id="toggleHistoryBtn" type="button" class="btn btn-secondary" aria-expanded="false">
+          <span>History</span>
+          <span id="historyCount" class="count-pill">0</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. RESPONSE AREA -->
+    <main class="response-stage">
+      <div class="response-card">
+        <div class="response-head">
+          <div class="response-meta-group">
+            <span id="responseModeBadge" class="mode-badge">Ready</span>
+            <span id="streamIndicator" class="stream-dot pulse-dot hidden" title="Streaming live"></span>
+            <span id="responseMeta" class="response-meta"></span>
+          </div>
+        </div>
+
+        <div id="historyPanel" class="history-panel hidden">
+          <div style="text-align:center;color:var(--text-dim);font-size:0.74rem;padding:0.45rem;">No saved responses yet.</div>
+        </div>
+
+        <div id="selectedLineRef" class="selected-line-ref hidden">
+          <span class="selected-line-label">Focus:</span>
+          <span id="selectedLineText"></span>
+        </div>
+
+        <div id="responseOutput" class="gm-response">
+          <p>Tap <strong>Start Mic</strong>, click any line in the <strong>Live Transcript</strong>, or press <strong>Generate</strong> for live-streaming Starfinder 2e DM cards.</p>
+          <p style="color:var(--text-muted);font-size:0.77rem;">Prioritized top-down: <strong>🔑 Key Info</strong> (Names, Credit Prices, SF2e Stats &amp; DCs) &rarr; <strong>⚡ Quick Glance</strong> &rarr; <strong>🎲 Mechanics</strong> &rarr; <strong>💬 Say / Describe</strong> &rarr; <strong>📖 Lore &amp; Notes</strong>.</p>
+        </div>
+
+        <div id="citationsBar" class="citations-bar hidden"></div>
+      </div>
+    </main>
+
+    <!-- 4. DM COMMAND BOX -->
+    <section class="command-bar">
+      <div id="slashMenu" class="slash-menu hidden"></div>
+      <div class="input-row">
+        <input
+          id="commandInput"
+          type="text"
+          autocomplete="off"
+          class="command-input"
+          placeholder="Ask DM Co-Pilot or type / (/npc, /dc, /loot, /combat, /lore, /recap)"
+        />
+        <button id="sendCmdBtn" type="button" class="btn btn-primary">Send</button>
+      </div>
+    </section>
+
+    <!-- 5. LIVE TRANSCRIPT PANEL -->
+    <aside class="transcript-panel">
+      <div class="transcript-header">
+        <div class="transcript-title-group">
+          <span class="transcript-title">Live Transcript</span>
+          <span id="transcriptCount" class="count-pill">0</span>
+          <span id="transcriptBoxStatus" class="transcript-status">· Idle</span>
+        </div>
+        <div class="transcript-controls">
+          <select id="contextWindowSelect" class="context-select" title="Transcript lines sent as context">
+            <option value="5">Last 5</option>
+            <option value="10" selected>Last 10</option>
+            <option value="20">Last 20</option>
+            <option value="all">All</option>
+          </select>
+          <button id="clearTranscriptBtn" type="button" class="btn btn-ghost-danger" style="padding:0.24rem 0.48rem;font-size:0.67rem;">Clear</button>
+        </div>
+      </div>
+
+      <div class="transcript-body-wrap">
+        <div id="transcriptList" class="transcript-list">
+          <div class="transcript-empty">
+            <div>Tap <strong>Start Mic</strong> or add a line below</div>
+            <div style="margin-top:0.18rem;">Click any line to stream a focused DM response.</div>
+          </div>
+        </div>
+        <button id="jumpLatestBtn" type="button" class="jump-latest-btn hidden">Jump to latest</button>
+      </div>
+
+      <div id="interimRow" class="interim-row">
+        <span id="interimDot" class="status-dot"></span>
+        <div class="mic-meter-wrap" title="Live Mic Level">
+          <div id="micMeterBar" class="mic-meter-bar"></div>
+        </div>
+        <span id="interimText" class="interim-text">Ready — tap Start Mic or type below</span>
+      </div>
+
+      <div class="manual-row">
+        <input id="manualInput" type="text" class="manual-input" placeholder="Add player line manually..." />
+        <button id="addManualBtn" type="button" class="btn btn-secondary" style="padding:0.36rem 0.68rem;">Add</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 6. SESSION BIBLE MODAL -->
+  <div id="bibleModal" class="modal-backdrop align-right hidden">
+    <div class="bible-drawer">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title">Session Bible</h2>
+          <p class="modal-sub">Canonical lore is prioritized; invented details are tagged <span style="font-family:var(--font-mono);color:var(--amber-light);">[IMPROV]</span>.</p>
+        </div>
+        <button id="closeBibleBtn" type="button" class="btn btn-secondary">✕</button>
+      </div>
+
+      <div class="bible-body">
+        <div class="bible-block">
+          <label for="bibleSetting" class="bible-label">1. Setting &amp; World Rules</label>
+          <textarea id="bibleSetting" rows="4" class="bible-textarea"></textarea>
+        </div>
+
+        <div class="bible-block">
+          <label for="bibleLocations" class="bible-label">2. Key Locations</label>
+          <textarea id="bibleLocations" rows="4" class="bible-textarea"></textarea>
+        </div>
+
+        <div class="bible-block">
+          <label for="bibleNpcs" class="bible-label">3. NPCs &amp; Factions</label>
+          <textarea id="bibleNpcs" rows="4" class="bible-textarea"></textarea>
+        </div>
+
+        <div class="bible-block">
+          <label for="bibleParty" class="bible-label">4. Party / PCs</label>
+          <textarea id="bibleParty" rows="3" class="bible-textarea" placeholder="Track PCs, classes, gear, and key decisions..."></textarea>
+        </div>
+
+        <div class="bible-block">
+          <label for="bibleQuests" class="bible-label">5. Active Quests &amp; Gear</label>
+          <textarea id="bibleQuests" rows="3" class="bible-textarea"></textarea>
+        </div>
+
+        <div class="bible-block">
+          <label for="bibleThreads" class="bible-label">6. Plot Threads &amp; Rumors</label>
+          <textarea id="bibleThreads" rows="3" class="bible-textarea"></textarea>
+        </div>
+
+        <div class="bible-block">
+          <div class="bible-block-head">
+            <label for="bibleRecaps" class="bible-label">7. Session Recaps &amp; Notes</label>
+            <button id="bibleRecapBtn" type="button" class="btn btn-secondary" style="padding:0.24rem 0.52rem;font-size:0.67rem;color:var(--amber-light);">Generate Recap</button>
+          </div>
+          <textarea id="bibleRecaps" rows="3" class="bible-textarea" placeholder="Appended automatically when you run /recap or Generate Recap..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <div class="modal-foot-group">
+          <button id="exportSessionBtn" type="button" class="btn btn-emerald">Export (.json)</button>
+          <button id="importSessionBtn" type="button" class="btn btn-emerald">Import (.json)</button>
+          <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+          <button id="loadLorePackBtn" type="button" class="btn btn-sky">Load Lore Pack</button>
+          <button id="resetBibleBtn" type="button" class="btn btn-secondary">Reset Defaults</button>
+        </div>
+        <button id="saveBibleBtn" type="button" class="btn btn-primary">Save &amp; Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. API SETTINGS MODAL -->
+  <div id="apiModal" class="modal-backdrop align-center hidden">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+        <h2 class="modal-title" style="color:var(--text-main);">Gemini API &amp; Voice Settings</h2>
+        <button id="closeApiBtn" type="button" class="btn btn-secondary" style="padding:0.26rem 0.52rem;">✕</button>
+      </div>
+      <p style="margin:0;font-size:0.74rem;color:var(--text-muted);line-height:1.45;">
+        Stored only in this browser's <span style="font-family:var(--font-mono);color:var(--text-main);">localStorage</span> and sent directly to Google's Gemini API.
+      </p>
+
+      <div class="field-group">
+        <label for="apiKeyInput" class="field-label">Gemini API Key</label>
+        <input id="apiKeyInput" type="password" class="field-input" placeholder="AIzaSy..." />
+      </div>
+
+      <div class="field-group">
+        <label for="modelSelect" class="field-label">Gemini Model (DM Responses)</label>
+        <select id="modelSelect" class="field-input">
+          <option value="gemini-3.5-flash-lite" selected>Gemini 3.5 Flash-Lite — Fastest (Default)</option>
+          <option value="gemini-3.8-flash">Gemini 3.8 Flash — Smarter (Low Thinking)</option>
+          <option value="gemini-4-hydrogen">Gemini 4 Hydrogen — Frontier (Low Thinking)</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="voiceEngineSelect" class="field-label">Voice Transcription Engine</label>
+        <select id="voiceEngineSelect" class="field-input">
+          <option value="auto" selected>Auto (Recommended)</option>
+          <option value="gemini">Gemini Audio Only (8kHz Pipelined)</option>
+          <option value="native">Native Web Speech Only</option>
+        </select>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding-top:0.2rem;">
+        <button id="clearApiBtn" type="button" class="btn btn-ghost-danger">Clear Key</button>
+        <button id="saveApiBtn" type="button" class="btn btn-primary">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // CANONICAL ARCHIVE IN BETWEEN LORE PACK
+      // =======================================================================
+      const ARCHIVE_LORE_PACK = {
+        setting: [
+          'SYSTEM: Starfinder 2e — The Archive in Between multiverse campaign.',
+          'THE GREAT STRUCTURE & ANNEX CODES: Countless universes separated by "the space between spaces," cataloged by Annex Codes (e.g., A-0001A, K-5829P). Further from A-0001A = more alien physics, magic, and biology.',
+          'HAZARD CLASSIFICATIONS: Green/Blue (safe/stable), Yellow (moderate danger; Pale Lodge Citadel is Yellow), Orange (high danger/hostile anomalies), Red & Black (extreme lethality; consult Lead Archivist or Expeditionary), Quarantine (prohibited reality-ending events). Separate from Pale Lodge numeric Lethality Ratings (e.g., 0.4).',
+          'THE DIVINE ECOSYSTEM: True Gods (primal aspects saturated by perception), False Gods (tyrannical usurpers), Idiot/Empty Gods (mindless cosmic forces), Vestigial Gods (fading remnants), Ungods (aberrant anti-entities).',
+          'INTER-UNIVERSAL TRAVEL ("STRIDING"):',
+          '- Stridegates: Fixed arch-like magitech portals (e.g., Patchwork City Primary Portal Terminal) requiring charged alignment rings and calibrated beam generators.',
+          '- Interstitial Byways (Fractalline Planes): Endlessly repeating liminal corridors (infinite hedge mazes, sprawling sewers, endless indoor playgrounds) with hostile native fauna; distinct from sentient predatory entity "The Backrooms". Safe navigation uses Soft Spot Detector, Membrane Penetration Array, and Interstitial Navigation Compass.',
+          '- Ferrymen: Inter-universal constants in every permeable sentient universe; change guise after every trip. Summoned via internalized desire to leave + impossible coincidences. Etiquette: reply "Where can you take me?" -> "Anywhere the mind can see." Upfront local currency required; cheating strands travelers in a hostile reality.',
+          '- Soft Spots & Traversal Incantations: Natural planar weak points crossed by arcane/mystic Striders.'
+        ].join('\n'),
+        locations: [
+          '- The Pale Lodge Citadel: Ancient white-stone plane-jumping citadel stolen from a vanished False God (Hazard Class: Yellow); exclusive to mortals.',
+          '- The Patchwork City (Pasgoreatha, Annex N-5009J): Galaxy-sized amalgamatory city-plane founded by Archaean Allsphere refugees; loosely governed by the Central Pasgoreathan Council. Home to the Primary Portal Terminal (busiest Stridegate hub), Visitation Authority automated device broadcasts, and an unmonitored interspatial byway near the ramen stall.',
+          '- The Archive in Between: Vast extradimensional library housing Stridegates, safety advisories, and Stride Guides.',
+          '- Vulcan Waste Fields: Scrap-choked industrial salvage expanse outside the city core (Autolug 994-02 contract site).'
+        ].join('\n'),
+        npcs: [
+          '- THE PALE LODGE (Primary Faction): Inter-universal mercenary/hunter order founded by a warrior guided by a four-winged white bird wielding a golden scythe. Four Seal Tenets: (1) Mortality (no true immortals), (2) Freedom/Travel (no permanent homes for active members), (3) Target/Objective (total contract focus), (4) Perpetuity (mandatory 20% Perpetuity Tithe even in retirement). Orders: Hunters, Trackers, Vipers, Weavers. Ranks: Junior, Neophyte, Master, Senior. Field Leaders: Junior Hunt Master, Hunt Master, Senior Hunt Master, Overseer. Exiled splinter: Pale Wardens.',
+          '- THE ARCHIVE IN BETWEEN: Led by the Head Curator; staffed by Archivists (lore & Stride Guides) and Expeditionaries (cloaked field observers). Neutral; shares intel with the Pale Lodge.',
+          '- THE TRI-PLANAR TRADE ALLIANCE (TPTA): Ruthless multiversal mega-conglomerate governed by the "Forum of Three," monopolizing three universes (Hazard Class: Red).',
+          '- THE ARCHAEAN RECLAMATION CRUSADE: Militant splinter faction of the fallen Archaean Allsphere seeking lost dominance and artifacts.',
+          '- ORDER OF THE BINDING CONSTELLATION: Mystic wardens and seal-keepers containing cosmic threats and slumbering Leviathans.',
+          '- Ferrymen: Transient planar guides bound by strict summoning and travel etiquette.'
+        ].join('\n'),
+        party: '',
+        quests: [
+          '- Active Contract: Recover central processing core from Autolug 994-02 (Lethality Rating 0.4, Level 1 construct) in the Vulcan Waste Fields.',
+          '- Payout: 400 cr gross -> 20% Perpetuity Tithe -> 320 cr net.',
+          '- Strider Gear: Basic Strider Slate (200 cr), Docent-Grade Relay (350 cr), Soft Spot Detector, Membrane Penetration Array, Interstitial Navigation Compass.'
+        ].join('\n'),
+        threads: [
+          '- Viral Strider Slate rumors claiming killing an Ungod or False God is lucrative and easier than assumed.',
+          '- Unmonitored interspatial byway entrance near the ramen stall in Patchwork City.',
+          '- Escalating TPTA corporate interference and exiled Pale Wardens activity.'
+        ].join('\n'),
+        recaps: ''
+      };
+
+      const STORAGE_KEYS = {
+        bible: 'patchwork_dm_bible_v5',
+        legacyV4: 'patchwork_dm_bible_v4',
+        legacyV3: 'patchwork_dm_session_bible_v3',
+        apiKey: 'patchwork_dm_custom_api_key_v1',
+        model: 'patchwork_dm_gemini_model_v1',
+        voiceEngine: 'patchwork_dm_voice_engine_v1',
+        transcript: 'patchwork_dm_transcript_v1',
+        history: 'patchwork_dm_history_v1'
+      };
+
+      const BIBLE_SECTIONS = [
+        { key: 'setting', id: 'bibleSetting', label: 'SETTING' },
+        { key: 'locations', id: 'bibleLocations', label: 'LOCATIONS' },
+        { key: 'npcs', id: 'bibleNpcs', label: 'NPCS & FACTIONS' },
+        { key: 'party', id: 'bibleParty', label: 'PARTY' },
+        { key: 'quests', id: 'bibleQuests', label: 'QUESTS & GEAR' },
+        { key: 'threads', id: 'bibleThreads', label: 'THREADS' },
+        { key: 'recaps', id: 'bibleRecaps', label: 'RECAPS' }
+      ];
+
+      const SLASH_COMMANDS = [
+        { cmd: '/npc', desc: 'NPC name, stance, dialogue & improv hooks.' },
+        { cmd: '/dc', desc: 'Starfinder 2e DC, skill check & degrees of success.' },
+        { cmd: '/loot', desc: 'Salvage, gear rewards & credit values.' },
+        { cmd: '/combat', desc: 'Tactical call, enemy stats & SF2e action economy.' },
+        { cmd: '/lore', desc: 'Search Archive in Between canon (forces Web Lore).' },
+        { cmd: '/recap', desc: 'Summarize recent transcript into Session Recaps.' }
+      ];
+
+      // =======================================================================
+      // STATE
+      // =======================================================================
+      const state = {
+        isListening: false,
+        isPaused: false,
+        activeEngine: 'none',
+        voiceEngine: 'auto',
+        apiKey: '',
+        model: 'gemini-3.5-flash-lite',
+        mode: 'quick',
+        autoRespond: false,
+        webLore: false,
+        contextWindow: '10',
+
+        // Engine 1 (Native Web Speech)
+        recSessionToken: 0,
+        recognition: null,
+        nativeRestartFailures: 0,
+        nativeRestartTimer: null,
+        nativeHealthWatchdog: null,
+        nativeStallWatchdog: null,
+        nativeZombieWatchdog: null,
+        interimCommitTimer: null,
+
+        // Engine 2 (Pipelined 8kHz PCM WAV + Gemini Audio)
+        vad: {
+          ctx: null,
+          stream: null,
+          source: null,
+          processor: null,
+          muteGain: null,
+          heartbeatTimer: null,
+          sampleRate: 48000,
+          preRoll: [],
+          speechChunks: [],
+          noiseFloor: 0.006,
+          isSpeaking: false,
+          speechStartMs: 0,
+          lastVoiceMs: 0,
+          errorLockUntil: 0
+        },
+        // Pipelined concurrent audio upload queue
+        audioSeqNext: 1,
+        audioCommitNext: 1,
+        audioInflight: 0,
+        audioPendingQueue: [],
+        audioCompletedMap: new Map(),
+
+        // Transcript & Streaming DM Responses
+        transcript: [],
+        lastCommittedNorm: '',
+        lastCommittedMs: 0,
+        selectedIndex: -1,
+        isAutoScrollPinned: true,
+        history: [],
+        lastRawResponse: '',
+        isStreaming: false,
+        dmAbortController: null,
+        requestToken: 0,
+        toastTimer: null,
+        bible: { ...ARCHIVE_LORE_PACK }
+      };
+
+      // =======================================================================
+      // CORE HELPERS
+      // =======================================================================
+      const $ = (id) => document.getElementById(id);
+      const on = (el, evt, fn) => { if (el) el.addEventListener(evt, fn); };
+      const clamp = (v, lo, hi) => (v < lo ? lo : (v > hi ? hi : v));
+
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      function showToast(msg) {
+        const el = $('toast');
+        if (!el) return;
+        el.textContent = String(msg || '');
+        el.classList.add('is-visible');
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => el.classList.remove('is-visible'), 3000);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatTime(d) {
+        return (d || new Date()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+
+      function normalizeText(text) {
+        return String(text || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+      }
+
+      function migrateModelId(id) {
+        const raw = String(id || '').trim();
+        if (raw === 'gemini-3.5-flash-lite' || raw === 'gemini-3.8-flash' || raw === 'gemini-4-hydrogen') return raw;
+        if (raw.indexOf('pro') !== -1) return 'gemini-3.8-flash';
+        return 'gemini-3.5-flash-lite';
+      }
+
+      function copyToClipboard(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      // =======================================================================
+      // SESSION BIBLE & STORAGE
+      // =======================================================================
+      function mergeLorePackIntoBible(target) {
+        const out = { ...ARCHIVE_LORE_PACK };
+        if (target && typeof target === 'object') {
+          BIBLE_SECTIONS.forEach((sec) => {
+            const existing = String(target[sec.key] || '').trim();
+            out[sec.key] = existing || String(ARCHIVE_LORE_PACK[sec.key] || '').trim();
+          });
+        }
+        return out;
+      }
+
+      function compileSessionBiblePrompt() {
+        const parts = [];
+        for (let i = 0; i < BIBLE_SECTIONS.length; i++) {
+          const sec = BIBLE_SECTIONS[i];
+          const val = String(state.bible[sec.key] || '').trim();
+          if (val) parts.push('[' + sec.label + ']\n' + val);
+        }
+        return parts.join('\n\n');
+      }
+
+      function saveBible() {
+        try { localStorage.setItem(STORAGE_KEYS.bible, JSON.stringify(state.bible)); } catch (e) {}
+      }
+
+      function saveSessionLists() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.transcript, JSON.stringify(state.transcript.slice(-120)));
+          localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(state.history.slice(0, 25)));
+        } catch (e) {}
+      }
+
+      function loadState() {
+        try {
+          const k = localStorage.getItem(STORAGE_KEYS.apiKey);
+          if (k) state.apiKey = k.trim();
+
+          state.model = migrateModelId(localStorage.getItem(STORAGE_KEYS.model));
+
+          const v = localStorage.getItem(STORAGE_KEYS.voiceEngine);
+          if (v === 'auto' || v === 'gemini' || v === 'native') state.voiceEngine = v;
+
+          const rawBible = localStorage.getItem(STORAGE_KEYS.bible) ||
+            localStorage.getItem(STORAGE_KEYS.legacyV4) ||
+            localStorage.getItem(STORAGE_KEYS.legacyV3);
+          state.bible = rawBible ? mergeLorePackIntoBible(JSON.parse(rawBible)) : { ...ARCHIVE_LORE_PACK };
+
+          const rawT = localStorage.getItem(STORAGE_KEYS.transcript);
+          if (rawT) {
+            const pT = JSON.parse(rawT);
+            if (Array.isArray(pT)) state.transcript = pT;
+          }
+
+          const rawH = localStorage.getItem(STORAGE_KEYS.history);
+          if (rawH) {
+            const pH = JSON.parse(rawH);
+            if (Array.isArray(pH)) state.history = pH;
+          }
+        } catch (e) {
+          state.bible = { ...ARCHIVE_LORE_PACK };
+        }
+      }
+
+      function populateBibleInputs() {
+        BIBLE_SECTIONS.forEach((sec) => {
+          const el = $(sec.id);
+          if (el) el.value = state.bible[sec.key] || '';
+        });
+      }
+
+      function readBibleInputs() {
+        BIBLE_SECTIONS.forEach((sec) => {
+          const el = $(sec.id);
+          if (el) state.bible[sec.key] = el.value.trim();
+        });
+      }
+
+      // =======================================================================
+      // UI SYNC
+      // =======================================================================
+      function updateApiIndicator() {
+        const dot = $('apiKeyMissingDot');
+        if (dot) dot.classList.toggle('hidden', Boolean(state.apiKey));
+      }
+
+      function setMicMeter(pct) {
+        const bar = $('micMeterBar');
+        if (bar) bar.style.width = clamp(Math.round(pct), 0, 100) + '%';
+      }
+
+      function setInterimStatus(text, isError) {
+        const el = $('interimText');
+        if (!el) return;
+        el.textContent = String(text || '');
+        el.classList.toggle('is-error', Boolean(isError));
+      }
+
+      function updateInterimIdleStatus() {
+        if (Date.now() < state.vad.errorLockUntil) return;
+        if (!state.isListening) setInterimStatus('Ready — tap Start Mic or type below', false);
+        else if (state.isPaused) setInterimStatus('Mic paused — tap Resume to continue', false);
+        else if (state.audioInflight > 0) setInterimStatus('Transcribing...', false);
+        else setInterimStatus('Listening for speech...', false);
+      }
+
+      function updateStreamingUI(streaming) {
+        state.isStreaming = streaming;
+        const btn = $('generateBtn');
+        const dot = $('streamIndicator');
+        if (btn) {
+          btn.textContent = streaming ? 'Stop' : 'Generate';
+          btn.className = streaming ? 'btn btn-danger' : 'btn btn-primary';
+        }
+        if (dot) dot.classList.toggle('hidden', !streaming);
+      }
+
+      function updateMicUI() {
+        const btn = $('toggleListenBtn');
+        const txt = $('toggleListenText');
+        const pauseBtn = $('pauseListenBtn');
+        const pauseTxt = $('pauseListenText');
+        const statusDot = $('statusDot');
+        const statusText = $('statusText');
+        const boxStatus = $('transcriptBoxStatus');
+        const interimDot = $('interimDot');
+
+        const eng = state.activeEngine === 'gemini' ? 'Gemini 8kHz' : (state.activeEngine === 'native' ? 'Native' : '');
+
+        if (state.isListening && !state.isPaused) {
+          if (btn) btn.className = 'btn btn-danger';
+          if (txt) txt.textContent = 'Stop Mic';
+          if (pauseBtn) pauseBtn.classList.remove('hidden');
+          if (pauseTxt) pauseTxt.textContent = 'Pause';
+          if (statusDot) { statusDot.className = 'status-dot pulse-dot'; statusDot.style.background = '#ef4444'; }
+          if (statusText) statusText.textContent = 'Listening';
+          if (boxStatus) boxStatus.textContent = eng ? ('· Listening (' + eng + ')') : '· Listening';
+          if (interimDot) { interimDot.className = 'status-dot pulse-dot'; interimDot.style.background = '#ef4444'; }
+        } else if (state.isListening && state.isPaused) {
+          if (btn) btn.className = 'btn btn-danger';
+          if (txt) txt.textContent = 'Stop Mic';
+          if (pauseBtn) pauseBtn.classList.remove('hidden');
+          if (pauseTxt) pauseTxt.textContent = 'Resume';
+          if (statusDot) { statusDot.className = 'status-dot'; statusDot.style.background = '#f59e0b'; }
+          if (statusText) statusText.textContent = 'Paused';
+          if (boxStatus) boxStatus.textContent = '· Paused';
+          if (interimDot) { interimDot.className = 'status-dot'; interimDot.style.background = '#f59e0b'; }
+          setMicMeter(0);
+        } else {
+          if (btn) btn.className = 'btn btn-primary';
+          if (txt) txt.textContent = 'Start Mic';
+          if (pauseBtn) pauseBtn.classList.add('hidden');
+          if (statusDot) { statusDot.className = 'status-dot'; statusDot.style.background = '#6b7280'; }
+          if (statusText) statusText.textContent = 'Idle';
+          if (boxStatus) boxStatus.textContent = '· Idle';
+          if (interimDot) { interimDot.className = 'status-dot'; interimDot.style.background = '#6b7280'; }
+          setMicMeter(0);
+        }
+      }
+
+      function updateModePills() {
+        document.querySelectorAll('.mode-pill').forEach((p) => {
+          p.classList.toggle('is-active', p.getAttribute('data-mode') === state.mode);
+        });
+      }
+
+      function updateToggleButtons() {
+        const autoBtn = $('autoRespondBtn');
+        const autoLbl = $('autoRespondLabel');
+        if (autoBtn) {
+          autoBtn.setAttribute('aria-pressed', state.autoRespond ? 'true' : 'false');
+          autoBtn.classList.toggle('is-on-auto', state.autoRespond);
+        }
+        if (autoLbl) autoLbl.textContent = state.autoRespond ? 'Auto: ON' : 'Auto: OFF';
+
+        const webBtn = $('webLoreBtn');
+        const webLbl = $('webLoreLabel');
+        if (webBtn) {
+          webBtn.setAttribute('aria-pressed', state.webLore ? 'true' : 'false');
+          webBtn.classList.toggle('is-on-web', state.webLore);
+        }
+        if (webLbl) webLbl.textContent = state.webLore ? 'Web Lore: ON' : 'Web Lore: OFF';
+      }
+
+      // =======================================================================
+      // TRANSCRIPT RENDERING & COMMIT
+      // =======================================================================
+      function renderTranscript() {
+        const list = $('transcriptList');
+        const count = $('transcriptCount');
+        if (count) count.textContent = String(state.transcript.length);
+        if (!list) return;
+
+        if (!state.transcript.length) {
+          list.innerHTML =
+            '<div class="transcript-empty">' +
+              '<div>Tap <strong>Start Mic</strong> or add a line below</div>' +
+              '<div style="margin-top:0.18rem;">Click any line to stream a focused DM response.</div>' +
+            '</div>';
+          return;
+        }
+
+        let html = '';
+        for (let i = 0; i < state.transcript.length; i++) {
+          const item = state.transcript[i];
+          const sel = i === state.selectedIndex ? ' is-selected' : '';
+          html +=
+            '<button type="button" data-index="' + i + '" class="transcript-row' + sel + '">' +
+              '<span class="transcript-time">' + escapeHtml(item.time) + '</span>' +
+              '<span class="transcript-text">' + escapeHtml(item.text) + '</span>' +
+            '</button>';
+        }
+        list.innerHTML = html;
+        if (state.isAutoScrollPinned) list.scrollTop = list.scrollHeight;
+      }
+
+      function commitTranscriptLine(rawText, source) {
+        const cleaned = String(rawText || '').replace(/\s+/g, ' ').trim();
+        if (!cleaned) return false;
+
+        const lower = cleaned.toLowerCase();
+        if (lower === 'empty' || lower === '[silence]' || lower === '(silence)' || lower === 'silence' || lower === '.') return false;
+
+        const norm = normalizeText(cleaned);
+        const now = Date.now();
+        if (norm && norm === state.lastCommittedNorm && (now - state.lastCommittedMs) < 2200) return false;
+        state.lastCommittedNorm = norm;
+        state.lastCommittedMs = now;
+
+        const entry = { text: cleaned, time: formatTime(new Date()), source: source || 'mic' };
+        state.transcript.push(entry);
+        const idx = state.transcript.length - 1;
+        saveSessionLists();
+        renderTranscript();
+
+        if (!state.isAutoScrollPinned) {
+          const jb = $('jumpLatestBtn');
+          if (jb) jb.classList.remove('hidden');
+        }
+
+        if (state.autoRespond && !state.isStreaming) {
+          state.selectedIndex = idx;
+          renderTranscript();
+          runStreamingAiRequest({ mode: state.mode, focusLine: entry.text, focusIndex: idx, useWebLore: state.webLore });
+        }
+        return true;
+      }
+
+      // =======================================================================
+      // SAFARI-SAFE MARKDOWN CARD RENDERER (ZERO LOOKBEHINDS)
+      // =======================================================================
+      function formatGmResponse(raw) {
+        const escaped = escapeHtml(raw || '');
+        const lines = escaped.split(/\r?\n/);
+
+        const formatInline = (s) => s
+          .replace(/\[IMPROV\]/gi, '<span class="improv-tag">[IMPROV]</span>')
+          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\*(.+?)\*/g, '<em>$1</em>')
+          .replace(/`([^`]+)`/g, '<code class="keyinfo-pill">$1</code>');
+
+        const highlightStats = (s) => formatInline(s).replace(
+          /\b(\d+(?:\.\d+)?\s*(?:cr|credits|gp|hp|ft|d\d+(?:\s*[+-]\s*\d+)?)|(?:DC|AC|HP|Lvl|Level|Fort|Ref|Will|Perception)\s*[+-]?\d+(?:\/\d+)?|Hazard Class:\s*(?:Green|Blue|Yellow|Orange|Red|Black|Quarantine))\b/gi,
+          '<span class="keyinfo-pill">$1</span>'
+        );
+
+        const renderLines = (arr) => {
+          let html = '';
+          let inList = false;
+          for (let i = 0; i < arr.length; i++) {
+            const l = arr[i].trim();
+            if (!l) {
+              if (inList) { html += '</ul>'; inList = false; }
+              continue;
+            }
+            const bm = l.match(/^[-*•]\s+(.+)$/);
+            if (bm) {
+              if (!inList) { html += '<ul>'; inList = true; }
+              html += '<li>' + highlightStats(bm[1]) + '</li>';
+            } else {
+              if (inList) { html += '</ul>'; inList = false; }
+              html += '<p>' + highlightStats(l) + '</p>';
+            }
+          }
+          if (inList) html += '</ul>';
+          return html;
+        };
+
+        const renderKeyInfo = (arr) => {
+          const rows = [];
+          const extra = [];
+          for (let i = 0; i < arr.length; i++) {
+            const l = arr[i].trim();
+            if (!l) continue;
+            const m1 = l.match(/^(?:[-*•]\s+)?\*\*([^*:]+?):?\*\*:?\s*(.+)$/);
+            const m2 = !m1 ? l.match(/^(?:[-*•]\s+)([^:]{2,28}):\s*(.+)$/) : null;
+            const m = m1 || m2;
+            if (m) {
+              rows.push(
+                '<div class="keyinfo-row">' +
+                  '<span class="keyinfo-label">' + m[1].trim() + ':</span>' +
+                  '<span class="keyinfo-val">' + highlightStats(m[2].trim()) + '</span>' +
+                '</div>'
+              );
+            } else {
+              extra.push(l);
+            }
+          }
+          let out = rows.length ? ('<div class="keyinfo-grid">' + rows.join('') + '</div>') : '';
+          if (extra.length) out += '<div style="margin-top:0.35rem;">' + renderLines(extra) + '</div>';
+          return out;
+        };
+
+        const sections = [];
+        let cur = { heading: '', lines: [] };
+        for (let i = 0; i < lines.length; i++) {
+          const hm = lines[i].trim().match(/^#{2,4}\s+(.+)$/);
+          if (hm) {
+            if (cur.heading || cur.lines.length) sections.push(cur);
+            cur = { heading: hm[1].trim(), lines: [] };
+          } else {
+            cur.lines.push(lines[i]);
+          }
+        }
+        if (cur.heading || cur.lines.length) sections.push(cur);
+
+        let html = '';
+        for (let i = 0; i < sections.length; i++) {
+          const sec = sections[i];
+          const lower = (sec.heading || '').toLowerCase();
+          const isKey = lower.indexOf('key info') !== -1 || lower.indexOf('🔑') !== -1;
+          const body = isKey ? renderKeyInfo(sec.lines) : renderLines(sec.lines);
+
+          if (!sec.heading) {
+            if (body) html += '<div style="margin-bottom:0.45rem;">' + body + '</div>';
+            continue;
+          }
+
+          let cls = 'gm-section gm-section-lore';
+          if (isKey) cls = 'gm-section gm-section-keyinfo';
+          else if (lower.indexOf('quick glance') !== -1 || lower.indexOf('⚡') !== -1) cls = 'gm-section gm-section-glance';
+          else if (lower.indexOf('mechanic') !== -1 || lower.indexOf('🎲') !== -1) cls = 'gm-section gm-section-mechanics';
+          else if (lower.indexOf('say') !== -1 || lower.indexOf('describe') !== -1 || lower.indexOf('💬') !== -1) cls = 'gm-section gm-section-say';
+
+          html +=
+            '<div class="' + cls + '">' +
+              '<div class="gm-section-title">' + formatInline(sec.heading) + '</div>' +
+              '<div>' + body + '</div>' +
+            '</div>';
+        }
+
+        return html || '<p style="color:var(--text-muted);">Waiting for response...</p>';
+      }
+
+      function renderCitations(chunks) {
+        const bar = $('citationsBar');
+        if (!bar) return;
+        if (!chunks || !chunks.length) {
+          bar.classList.add('hidden');
+          bar.innerHTML = '';
+          return;
+        }
+        let html = '<span style="font-size:0.64rem;font-weight:700;text-transform:uppercase;color:var(--sky);margin-right:0.2rem;">Sources:</span>';
+        chunks.forEach((c) => {
+          const uri = c.web && c.web.uri ? c.web.uri : '';
+          const title = c.web && c.web.title ? c.web.title : uri;
+          if (uri) html += '<a class="citation-chip" href="' + escapeHtml(uri) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(title) + '</a>';
+        });
+        bar.innerHTML = html;
+        bar.classList.remove('hidden');
+      }
+
+      function renderHistory() {
+        const panel = $('historyPanel');
+        const count = $('historyCount');
+        if (count) count.textContent = String(state.history.length);
+        if (!panel) return;
+        if (!state.history.length) {
+          panel.innerHTML = '<div style="text-align:center;color:var(--text-dim);font-size:0.74rem;padding:0.45rem;">No saved responses yet.</div>';
+          return;
+        }
+        let html = '';
+        for (let i = 0; i < state.history.length; i++) {
+          const h = state.history[i];
+          html +=
+            '<button type="button" data-history-index="' + i + '" class="history-item">' +
+              '<div class="history-item-head">' +
+                '<span class="history-item-badge">' + escapeHtml(h.badge) + '</span>' +
+                '<span style="font-family:var(--font-mono);">' + escapeHtml(h.time) + '</span>' +
+              '</div>' +
+              '<div class="history-item-text">' + escapeHtml(h.trigger || h.raw.slice(0, 80)) + '</div>' +
+            '</button>';
+        }
+        panel.innerHTML = html;
+      }
+
+      // =======================================================================
+      // REAL-TIME SSE STREAMING GEMINI CLIENT
+      // =======================================================================
+      function buildModeInstruction(mode) {
+        switch (mode) {
+          case 'combat': return 'MODE: COMBAT (SF2e). Put Enemy/Hazard Name, Level, AC, HP, Saves, DCs, Action Costs in Key Info.';
+          case 'npc': return 'MODE: NPC. Put Name, Role/Faction, Price/Bribe, Social DC in Key Info; 1-3 punchy spoken lines in Say / Describe.';
+          case 'lore': return 'MODE: LORE. Put Annex Code, Hazard Class, Striding gear/prices, DCs in Key Info; Archive canon in Lore & Notes.';
+          case 'rules': return 'MODE: SF2e RULES. Put DC, Action Cost, Trait/Rule in Key Info; Degrees of Success in Mechanics.';
+          case 'recap': return 'MODE: RECAP. Concise bullets under Key Events, Active Threads, and Next Beat.';
+          default: return 'MODE: QUICK DM CO-PILOT. Concrete Names, Prices, Stats & DCs in Key Info; fast Beat + Improv Hooks in Quick Glance.';
+        }
+      }
+
+      function buildDmPayload(mode, sysText, userText, modelId, useTools, useLowThinking) {
+        const genCfg = { maxOutputTokens: 750 };
+        if (useLowThinking && (modelId === 'gemini-3.8-flash' || modelId === 'gemini-4-hydrogen')) {
+          genCfg.thinkingConfig = { thinkingLevel: 'LOW' };
+        }
+        const payload = {
+          system_instruction: { parts: [{ text: sysText }] },
+          contents: [{ role: 'user', parts: [{ text: userText }] }],
+          generationConfig: genCfg
+        };
+        if (useTools) payload.tools = [{ google_search: {} }];
+        return payload;
+      }
+
+      async function openSseStream(modelId, payload, signal) {
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
+          encodeURIComponent(modelId) + ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(state.apiKey);
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal
+        });
+
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          const err = new Error((data && data.error && data.error.message) || ('HTTP ' + res.status));
+          err.status = res.status;
+          throw err;
+        }
+        return res;
+      }
+
+      function abortActiveDmStream() {
+        if (state.dmAbortController) {
+          try { state.dmAbortController.abort(); } catch (e) {}
+          state.dmAbortController = null;
+        }
+        updateStreamingUI(false);
+      }
+
+      async function runStreamingAiRequest(opts) {
+        if (!state.apiKey) {
+          showToast('Add your Gemini API key first (tap Key above)');
+          openModal('apiModal');
+          return;
+        }
+
+        // Immediately abort any in-flight request so the DM never waits on stale output
+        abortActiveDmStream();
+
+        const mode = opts.mode || state.mode || 'quick';
+        const useWebLore = Boolean(opts.useWebLore);
+        const customPrompt = opts.customPrompt || '';
+        const focusLine = opts.focusLine || '';
+        const focusIndex = typeof opts.focusIndex === 'number' ? opts.focusIndex : (state.transcript.length - 1);
+
+        const token = ++state.requestToken;
+        const controller = new AbortController();
+        state.dmAbortController = controller;
+        updateStreamingUI(true);
+
+        const outEl = $('responseOutput');
+        const badgeEl = $('responseModeBadge');
+        const metaEl = $('responseMeta');
+        const refBox = $('selectedLineRef');
+        const refText = $('selectedLineText');
+        const copyBtn = $('copyResponseBtn');
+
+        let activeModel = migrateModelId(state.model);
+        if (badgeEl) badgeEl.textContent = mode.toUpperCase() + (useWebLore ? ' + WEB' : '');
+        if (metaEl) metaEl.textContent = activeModel;
+        if (outEl) outEl.innerHTML = '<p style="color:var(--text-muted);font-size:0.78rem;">Streaming from the Archive...</p>';
+        if (copyBtn) copyBtn.classList.add('hidden');
+        renderCitations([]);
+
+        if (refBox && refText) {
+          const triggerLabel = customPrompt || focusLine;
+          if (triggerLabel) { refText.textContent = triggerLabel; refBox.classList.remove('hidden'); }
+          else refBox.classList.add('hidden');
+        }
+
+        // Slice transcript context
+        let recentSlice = '';
+        if (state.transcript.length) {
+          const slice = state.contextWindow === 'all'
+            ? state.transcript
+            : state.transcript.slice(Math.max(0, focusIndex - (Number(state.contextWindow) || 10) + 1), Math.max(focusIndex + 1, state.transcript.length));
+          recentSlice = slice.map((t) => '[' + t.time + '] ' + t.text).join('\n');
+        }
+
+        const bibleText = compileSessionBiblePrompt();
+        const sysText = [
+          'Patchwork DM Co-Pilot (Starfinder 2e / Archive in Between). Prioritize Session Bible canon; tag invented details [IMPROV]. Be terse and table-ready.',
+          mode === 'recap'
+            ? 'Format as concise bullets under **Key Events**, **Active Threads**, and **Next Beat**.'
+            : [
+                'Use these EXACT headings in order:',
+                '### 🔑 Key Info',
+                '2-5 ultra-compact `- **Label:** Value` bullets (Names, Credit Prices/Payouts, SF2e Level/AC/HP/Saves, DCs, Hazard Classes).',
+                '### ⚡ Quick Glance',
+                '- **Beat:** 1 sentence. - **Improv Hooks:** 2-3 ultra-short triggers.',
+                '### 🎲 Mechanics',
+                '(Optional; omit if pure roleplay. Compact SF2e DCs/actions/Degrees of Success.)',
+                '### 💬 Say / Describe',
+                '(1-3 punchy sentences of read-aloud dialogue or narration.)',
+                '### 📖 Lore & Notes',
+                '(Compact Archive in Between canon ties or twists.)'
+              ].join('\n'),
+          buildModeInstruction(mode),
+          bibleText ? ('\n--- SESSION BIBLE ---\n' + bibleText) : ''
+        ].join('\n');
+
+        const userParts = [];
+        if (recentSlice) userParts.push('TRANSCRIPT:\n' + recentSlice);
+        if (focusLine) userParts.push('FOCUS LINE:\n"' + focusLine + '"');
+        if (customPrompt) userParts.push('DM COMMAND:\n' + customPrompt);
+        if (!userParts.length) userParts.push('Give a quick opening scene hook from the Session Bible.');
+        const userText = userParts.join('\n\n');
+
+        try {
+          let useTools = useWebLore;
+          let useLowThinking = true;
+          let res;
+
+          try {
+            res = await openSseStream(activeModel, buildDmPayload(mode, sysText, userText, activeModel, useTools, useLowThinking), controller.signal);
+          } catch (err) {
+            if (err.name === 'AbortError') return;
+            const msg = String(err.message || '').toLowerCase();
+            if ((err.status === 404 || msg.indexOf('no longer available') !== -1 || msg.indexOf('not found') !== -1) && activeModel !== 'gemini-3.5-flash-lite') {
+              activeModel = 'gemini-3.5-flash-lite';
+              state.model = activeModel;
+              if (metaEl) metaEl.textContent = activeModel;
+              res = await openSseStream(activeModel, buildDmPayload(mode, sysText, userText, activeModel, useTools, false), controller.signal);
+            } else if (err.status === 400 || err.status === 403) {
+              // Retry once without rejected thinkingConfig or free-tier tools
+              if (msg.indexOf('thinking') !== -1) useLowThinking = false;
+              else if (useTools) { useTools = false; showToast('Web Lore unavailable on current tier — using Session Bible'); }
+              else useLowThinking = false;
+              res = await openSseStream(activeModel, buildDmPayload(mode, sysText, userText, activeModel, useTools, useLowThinking), controller.signal);
+            } else {
+              throw err;
+            }
+          }
+
+          // Incremental SSE stream reader with rAF-throttled live DOM rendering
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let sseBuffer = '';
+          let fullText = '';
+          let groundingChunks = [];
+          let rafPending = false;
+
+          const scheduleRender = () => {
+            if (rafPending) return;
+            rafPending = true;
+            requestAnimationFrame(() => {
+              rafPending = false;
+              if (token !== state.requestToken) return;
+              if (outEl) outEl.innerHTML = formatGmResponse(fullText);
+            });
+          };
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            if (token !== state.requestToken) { reader.cancel().catch(() => {}); return; }
+
+            sseBuffer += decoder.decode(value, { stream: true });
+            const lines = sseBuffer.split(/\r?\n/);
+            sseBuffer = lines.pop() || '';
+
+            for (let i = 0; i < lines.length; i++) {
+              const line = lines[i].trim();
+              if (!line || line.indexOf('data:') !== 0) continue;
+              const jsonStr = line.slice(5).trim();
+              if (!jsonStr || jsonStr === '[DONE]') continue;
+
+              try {
+                const parsed = JSON.parse(jsonStr);
+                const cand = parsed && parsed.candidates && parsed.candidates[0];
+                const parts = cand && cand.content && cand.content.parts ? cand.content.parts : [];
+                let appended = false;
+                for (let p = 0; p < parts.length; p++) {
+                  if (parts[p] && parts[p].thought === true) continue;
+                  if (typeof parts[p].text === 'string' && parts[p].text) {
+                    fullText += parts[p].text;
+                    appended = true;
+                  }
+                }
+                if (cand && cand.groundingMetadata && cand.groundingMetadata.groundingChunks) {
+                  groundingChunks = cand.groundingMetadata.groundingChunks;
+                }
+                if (appended) scheduleRender();
+              } catch (e) {}
+            }
+          }
+
+          if (token !== state.requestToken) return;
+
+          fullText = fullText.trim();
+          state.lastRawResponse = fullText;
+          if (outEl) outEl.innerHTML = formatGmResponse(fullText);
+          if (copyBtn && fullText) copyBtn.classList.remove('hidden');
+          renderCitations(groundingChunks);
+
+          if (mode === 'recap' && fullText) {
+            const stamp = new Date().toLocaleDateString() + ' ' + formatTime(new Date());
+            state.bible.recaps = (state.bible.recaps ? state.bible.recaps + '\n\n' : '') + '--- Recap (' + stamp + ') ---\n' + fullText;
+            saveBible();
+            showToast('Recap appended to Session Bible');
+          }
+
+          if (fullText) {
+            state.history.unshift({
+              badge: mode.toUpperCase(),
+              time: formatTime(new Date()),
+              trigger: customPrompt || focusLine || 'Generate',
+              raw: fullText,
+              chunks: groundingChunks
+            });
+            if (state.history.length > 25) state.history.pop();
+            saveSessionLists();
+            renderHistory();
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          if (token !== state.requestToken) return;
+          if (outEl) {
+            outEl.innerHTML = '<p style="color:#f87171;font-family:var(--font-mono);font-size:0.77rem;">Request failed: ' + escapeHtml(err.message || 'Unknown error') + '</p>';
+          }
+          showToast('Gemini error: ' + (err.message || 'Request failed'));
+        } finally {
+          if (token === state.requestToken) {
+            state.dmAbortController = null;
+            updateStreamingUI(false);
+          }
+        }
+      }
+
+      // =======================================================================
+      // FAST DUAL-ENGINE SPEECH TRANSCRIPTION
+      // =======================================================================
+      function clearNativeTimers() {
+        clearTimeout(state.nativeRestartTimer);
+        clearTimeout(state.nativeHealthWatchdog);
+        clearTimeout(state.nativeStallWatchdog);
+        clearTimeout(state.nativeZombieWatchdog);
+        clearTimeout(state.interimCommitTimer);
+      }
+
+      function stopNativeEngine() {
+        clearNativeTimers();
+        if (state.recognition) {
+          try {
+            state.recognition.onstart = null;
+            state.recognition.onaudiostart = null;
+            state.recognition.onspeechstart = null;
+            state.recognition.onresult = null;
+            state.recognition.onerror = null;
+            state.recognition.onend = null;
+            state.recognition.abort();
+          } catch (e) {}
+          state.recognition = null;
+        }
+      }
+
+      function stopGeminiAudioEngine() {
+        const v = state.vad;
+        clearInterval(v.heartbeatTimer);
+        v.heartbeatTimer = null;
+
+        if (v.processor) { try { v.processor.disconnect(); } catch (e) {} v.processor.onaudioprocess = null; v.processor = null; }
+        if (v.source) { try { v.source.disconnect(); } catch (e) {} v.source = null; }
+        if (v.muteGain) { try { v.muteGain.disconnect(); } catch (e) {} v.muteGain = null; }
+        if (v.ctx) { try { v.ctx.onstatechange = null; v.ctx.close(); } catch (e) {} v.ctx = null; }
+        if (v.stream) { try { v.stream.getTracks().forEach((t) => t.stop()); } catch (e) {} v.stream = null; }
+
+        v.isSpeaking = false;
+        v.preRoll = [];
+        v.speechChunks = [];
+        v.speechStartMs = 0;
+        v.lastVoiceMs = 0;
+        window.__patchworkAudioKeepAlive = null;
+        setMicMeter(0);
+      }
+
+      function stopAllMic(paused) {
+        state.recSessionToken++;
+        stopNativeEngine();
+        stopGeminiAudioEngine();
+        if (paused) {
+          state.isListening = true;
+          state.isPaused = true;
+        } else {
+          state.isListening = false;
+          state.isPaused = false;
+          state.activeEngine = 'none';
+        }
+        updateMicUI();
+        updateInterimIdleStatus();
+      }
+
+      // --- ENGINE 1: NATIVE WEB SPEECH API (1000ms FAST PAUSE LOCK) ---
+      function startNativeCycle() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          if (state.voiceEngine === 'native') {
+            showToast('Native Web Speech unsupported in this browser');
+            stopAllMic(false);
+          } else {
+            switchToGeminiAudio('Native speech unavailable — using 8kHz Gemini Audio');
+          }
+          return;
+        }
+
+        stopNativeEngine();
+        const token = ++state.recSessionToken;
+        state.activeEngine = 'native';
+        updateMicUI();
+
+        const committedMap = new Map();
+        let pendingInterim = '';
+        let committedInterimNorm = '';
+        let started = false;
+        let gotResult = false;
+
+        const rec = new SR();
+        rec.lang = navigator.language || 'en-US';
+        rec.continuous = !isIOS;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        state.recognition = rec;
+
+        const armZombie = () => {
+          clearTimeout(state.nativeZombieWatchdog);
+          if (!isIOS) {
+            state.nativeZombieWatchdog = setTimeout(() => {
+              if (token !== state.recSessionToken || !state.isListening || state.isPaused) return;
+              try { rec.abort(); } catch (e) {}
+            }, 45000);
+          }
+        };
+
+        // 5s startup watchdog / 2.5s post-restart health watchdog
+        const healthMs = state.nativeRestartFailures === 0 ? 5000 : 2500;
+        state.nativeHealthWatchdog = setTimeout(() => {
+          if (token !== state.recSessionToken || !state.isListening || state.isPaused) return;
+          if (!started) {
+            state.nativeRestartFailures++;
+            if (state.voiceEngine !== 'native' && state.apiKey) {
+              switchToGeminiAudio('Switched to fast 8kHz Gemini Audio');
+              return;
+            }
+            startNativeCycle();
+          }
+        }, healthMs);
+
+        rec.onstart = () => {
+          if (token !== state.recSessionToken) return;
+          started = true;
+          clearTimeout(state.nativeHealthWatchdog);
+          setInterimStatus('Listening for speech...', false);
+          armZombie();
+        };
+
+        rec.onaudiostart = () => {
+          if (token !== state.recSessionToken) return;
+          started = true;
+          clearTimeout(state.nativeHealthWatchdog);
+          armZombie();
+        };
+
+        rec.onspeechstart = () => {
+          if (token !== state.recSessionToken) return;
+          setInterimStatus('Hearing voice...', false);
+          clearTimeout(state.nativeStallWatchdog);
+          state.nativeStallWatchdog = setTimeout(() => {
+            if (token !== state.recSessionToken || !state.isListening || state.isPaused) return;
+            if (!gotResult) {
+              if (state.voiceEngine !== 'native' && state.apiKey) {
+                switchToGeminiAudio('Native speech stalled — switched to 8kHz Gemini Audio');
+              } else {
+                try { rec.abort(); } catch (e) {}
+              }
+            }
+          }, 4500);
+        };
+
+        rec.onresult = (ev) => {
+          if (token !== state.recSessionToken) return;
+          gotResult = true;
+          state.nativeRestartFailures = 0;
+          clearTimeout(state.nativeStallWatchdog);
+          armZombie();
+
+          let interim = '';
+          for (let i = 0; i < ev.results.length; i++) {
+            const r = ev.results[i];
+            const txt = r && r[0] ? String(r[0].transcript || '').trim() : '';
+            if (!txt) continue;
+            if (r.isFinal) {
+              if (committedMap.get(i) !== txt) {
+                committedMap.set(i, txt);
+                if (normalizeText(txt) !== committedInterimNorm) commitTranscriptLine(txt, 'native');
+                committedInterimNorm = '';
+              }
+            } else {
+              interim += (interim ? ' ' : '') + txt;
+            }
+          }
+
+          pendingInterim = interim.trim();
+          clearTimeout(state.interimCommitTimer);
+          if (pendingInterim) {
+            setInterimStatus(pendingInterim, false);
+            // Faster 1000ms pause committer
+            state.interimCommitTimer = setTimeout(() => {
+              if (token !== state.recSessionToken) return;
+              const toCommit = pendingInterim.trim();
+              if (toCommit) {
+                committedInterimNorm = normalizeText(toCommit);
+                pendingInterim = '';
+                commitTranscriptLine(toCommit, 'native');
+                updateInterimIdleStatus();
+              }
+            }, 1000);
+          } else {
+            updateInterimIdleStatus();
+          }
+        };
+
+        rec.onerror = (ev) => {
+          if (token !== state.recSessionToken) return;
+          const code = ev && ev.error ? ev.error : 'unknown';
+          if (code === 'no-speech' || code === 'aborted') return;
+          if (state.voiceEngine !== 'native' && state.apiKey &&
+              (code === 'service-not-allowed' || code === 'audio-capture' || code === 'network')) {
+            switchToGeminiAudio('Switched to fast 8kHz Gemini Audio');
+          } else {
+            setInterimStatus('Mic error: ' + code, true);
+          }
+        };
+
+        rec.onend = () => {
+          if (token !== state.recSessionToken) return;
+          clearNativeTimers();
+          if (pendingInterim.trim()) {
+            const fin = pendingInterim.trim();
+            pendingInterim = '';
+            commitTranscriptLine(fin, 'native');
+          }
+          if (state.isListening && !state.isPaused && state.activeEngine === 'native') {
+            const delay = [200, 500, 1000][Math.min(state.nativeRestartFailures, 2)];
+            state.nativeRestartTimer = setTimeout(() => {
+              if (token === state.recSessionToken && state.isListening && !state.isPaused) startNativeCycle();
+            }, delay);
+          }
+        };
+
+        try {
+          rec.start();
+        } catch (err) {
+          if (state.voiceEngine !== 'native' && state.apiKey) switchToGeminiAudio('Switched to 8kHz Gemini Audio');
+          else { setInterimStatus('Could not start native mic', true); stopAllMic(false); }
+        }
+      }
+
+      // --- ENGINE 2: FAST PIPELINED 8kHz PCM WAV + GEMINI AUDIO ---
+      function switchToGeminiAudio(reason) {
+        stopNativeEngine();
+        if (reason) showToast(reason);
+        startGeminiAudioEngine(null);
+      }
+
+      // Synchronous Float32 -> 8kHz Mono 16-bit PCM WAV -> Base64 (no slow FileReader)
+      function encodeWav8kBase64(floatChunks, inputRate) {
+        let totalLen = 0;
+        for (let i = 0; i < floatChunks.length; i++) totalLen += floatChunks[i].length;
+        const merged = new Float32Array(totalLen);
+        let offset = 0;
+        for (let i = 0; i < floatChunks.length; i++) {
+          merged.set(floatChunks[i], offset);
+          offset += floatChunks[i].length;
+        }
+
+        const targetRate = 8000;
+        const ratio = inputRate / targetRate;
+        const newLen = Math.max(1, Math.round(merged.length / ratio));
+        const byteLen = 44 + newLen * 2;
+        const buf = new ArrayBuffer(byteLen);
+        const view = new DataView(buf);
+
+        const writeStr = (pos, s) => { for (let i = 0; i < s.length; i++) view.setUint8(pos + i, s.charCodeAt(i)); };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + newLen * 2, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, targetRate, true);
+        view.setUint32(28, targetRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, newLen * 2, true);
+
+        let pos = 44;
+        for (let i = 0; i < newLen; i++) {
+          const idx = Math.min(merged.length - 1, Math.floor(i * ratio));
+          const s = clamp(merged[idx], -1, 1);
+          view.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+          pos += 2;
+        }
+
+        // Fast chunked Uint8Array -> binary string -> btoa
+        const bytes = new Uint8Array(buf);
+        const CHUNK = 8192;
+        let bin = '';
+        for (let i = 0; i < bytes.length; i += CHUNK) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+        }
+        return btoa(bin);
+      }
+
+      function flushOrderedAudioCommits() {
+        while (state.audioCompletedMap.has(state.audioCommitNext)) {
+          const text = state.audioCompletedMap.get(state.audioCommitNext);
+          state.audioCompletedMap.delete(state.audioCommitNext);
+          state.audioCommitNext++;
+          if (text) commitTranscriptLine(text, 'gemini');
+        }
+      }
+
+      function pumpAudioPipeline() {
+        const MAX_INFLIGHT = 2;
+        while (state.audioInflight < MAX_INFLIGHT && state.audioPendingQueue.length > 0) {
+          const job = state.audioPendingQueue.shift();
+          runSingleAudioJob(job);
+        }
+      }
+
+      async function runSingleAudioJob(job) {
+        if (!state.apiKey) {
+          state.vad.errorLockUntil = Date.now() + 6000;
+          setInterimStatus('API key required for Gemini Audio — tap Key above', true);
+          state.audioCompletedMap.set(job.seq, '');
+          flushOrderedAudioCommits();
+          return;
+        }
+
+        state.audioInflight++;
+        if (Date.now() > state.vad.errorLockUntil && !state.vad.isSpeaking) {
+          setInterimStatus('Transcribing...', false);
+        }
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+        try {
+          // Always pinned to gemini-3.5-flash-lite for minimum transcription latency
+          const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' +
+            encodeURIComponent(state.apiKey);
+
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              contents: [{
+                role: 'user',
+                parts: [
+                  { text: 'Transcribe speech verbatim. Output only spoken words. Output empty string if silence or noise.' },
+                  { inlineData: { mimeType: 'audio/wav', data: job.b64 } }
+                ]
+              }],
+              generationConfig: { maxOutputTokens: 128 }
+            })
+          });
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error((data && data.error && data.error.message) || ('HTTP ' + res.status));
+          }
+
+          const cand = data && data.candidates && data.candidates[0];
+          const parts = cand && cand.content && cand.content.parts ? cand.content.parts : [];
+          let txt = '';
+          for (let i = 0; i < parts.length; i++) {
+            if (parts[i] && parts[i].thought === true) continue;
+            if (typeof parts[i].text === 'string') txt += parts[i].text;
+          }
+          state.audioCompletedMap.set(job.seq, txt.trim());
+        } catch (err) {
+          state.vad.errorLockUntil = Date.now() + 6000;
+          const msg = err && err.name === 'AbortError'
+            ? 'Voice upload timed out (10s)'
+            : ('Voice API error: ' + (err.message || 'failed'));
+          setInterimStatus(msg, true);
+          state.audioCompletedMap.set(job.seq, '');
+        } finally {
+          clearTimeout(timeoutId);
+          state.audioInflight--;
+          flushOrderedAudioCommits();
+          pumpAudioPipeline();
+          if (state.audioInflight === 0 && !state.vad.isSpeaking) {
+            updateInterimIdleStatus();
+          }
+        }
+      }
+
+      async function startGeminiAudioEngine(preCreatedCtx) {
+        stopGeminiAudioEngine();
+        const token = ++state.recSessionToken;
+        state.activeEngine = 'gemini';
+        updateMicUI();
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          setInterimStatus('Microphone API unavailable in this browser', true);
+          stopAllMic(false);
+          return;
+        }
+
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) {
+          setInterimStatus('AudioContext unsupported in this browser', true);
+          stopAllMic(false);
+          return;
+        }
+
+        const v = state.vad;
+        try {
+          v.ctx = preCreatedCtx || new AC();
+          if (v.ctx.state === 'suspended') v.ctx.resume().catch(() => {});
+
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          });
+
+          if (token !== state.recSessionToken || !state.isListening || state.isPaused) {
+            stream.getTracks().forEach((t) => t.stop());
+            return;
+          }
+
+          v.stream = stream;
+          v.sampleRate = v.ctx.sampleRate || 48000;
+          v.source = v.ctx.createMediaStreamSource(stream);
+          v.processor = v.ctx.createScriptProcessor(4096, 1, 1);
+          v.muteGain = v.ctx.createGain();
+          v.muteGain.gain.value = 0;
+
+          // Strong global reference so iOS Safari never GCs ScriptProcessorNode
+          window.__patchworkAudioKeepAlive = {
+            ctx: v.ctx, stream: v.stream, source: v.source, processor: v.processor, muteGain: v.muteGain
+          };
+
+          v.ctx.onstatechange = () => {
+            if (token === state.recSessionToken && state.isListening && !state.isPaused && v.ctx && v.ctx.state === 'suspended') {
+              v.ctx.resume().catch(() => {});
+            }
+          };
+          v.heartbeatTimer = setInterval(() => {
+            if (token === state.recSessionToken && state.isListening && !state.isPaused && v.ctx && v.ctx.state === 'suspended') {
+              v.ctx.resume().catch(() => {});
+            }
+          }, 2000);
+
+          v.preRoll = [];
+          v.speechChunks = [];
+          v.noiseFloor = 0.006;
+          v.isSpeaking = false;
+          v.speechStartMs = 0;
+          v.lastVoiceMs = 0;
+
+          if (!state.apiKey) {
+            v.errorLockUntil = Date.now() + 6000;
+            setInterimStatus('API key required for Gemini Audio — tap Key above', true);
+          } else {
+            setInterimStatus('Listening for speech...', false);
+          }
+
+          // ~250ms pre-roll buffer
+          const preRollMax = Math.max(2, Math.ceil((0.25 * v.sampleRate) / 4096));
+
+          v.processor.onaudioprocess = (ev) => {
+            if (token !== state.recSessionToken || !state.isListening || state.isPaused) return;
+
+            const input = ev.inputBuffer.getChannelData(0);
+            const copy = new Float32Array(input.length);
+            copy.set(input);
+
+            let sum = 0;
+            for (let i = 0; i < copy.length; i++) sum += copy[i] * copy[i];
+            const rms = Math.sqrt(sum / copy.length);
+            const now = Date.now();
+
+            setMicMeter(Math.min(100, rms * 1400));
+
+            const startThresh = Math.max(0.012, v.noiseFloor * 2.4);
+            const keepThresh = Math.max(0.008, v.noiseFloor * 1.55);
+
+            if (!v.isSpeaking) {
+              v.preRoll.push(copy);
+              if (v.preRoll.length > preRollMax) v.preRoll.shift();
+
+              if (rms > startThresh) {
+                v.isSpeaking = true;
+                v.speechStartMs = now;
+                v.lastVoiceMs = now;
+                v.speechChunks = v.preRoll.slice();
+                v.speechChunks.push(copy);
+              } else {
+                v.noiseFloor = clamp(v.noiseFloor * 0.96 + rms * 0.04, 0.002, 0.024);
+              }
+            } else {
+              v.speechChunks.push(copy);
+              if (rms > keepThresh) v.lastVoiceMs = now;
+
+              const elapsedMs = now - v.speechStartMs;
+              const silenceMs = now - v.lastVoiceMs;
+
+              if (now > v.errorLockUntil && state.audioInflight === 0) {
+                setInterimStatus('Hearing voice... (' + (elapsedMs / 1000).toFixed(1) + 's)', false);
+              }
+
+              // Snappier 650ms silence flush or 4500ms max clip length
+              if (silenceMs >= 650 || elapsedMs >= 4500) {
+                const chunksToSend = v.speechChunks;
+                const durationMs = elapsedMs;
+
+                // Reset VAD state immediately before encoding/uploading so next sentence has zero gap
+                v.isSpeaking = false;
+                v.speechChunks = [];
+                v.speechStartMs = 0;
+                v.lastVoiceMs = 0;
+                v.preRoll = [];
+
+                if (durationMs >= 220 && chunksToSend.length > 0) {
+                  const seq = state.audioSeqNext++;
+                  const b64 = encodeWav8kBase64(chunksToSend, v.sampleRate);
+                  if (state.audioPendingQueue.length >= 6) {
+                    const dropped = state.audioPendingQueue.shift();
+                    state.audioCompletedMap.set(dropped.seq, '');
+                    flushOrderedAudioCommits();
+                  }
+                  state.audioPendingQueue.push({ seq, b64 });
+                  pumpAudioPipeline();
+                } else {
+                  updateInterimIdleStatus();
+                }
+              }
+            }
+          };
+
+          v.source.connect(v.processor);
+          v.processor.connect(v.muteGain);
+          v.muteGain.connect(v.ctx.destination);
+        } catch (err) {
+          setInterimStatus('Mic permission denied or unavailable', true);
+          showToast('Mic error: ' + (err.message || 'Permission denied'));
+          stopAllMic(false);
+        }
+      }
+
+      function startListening() {
+        state.isListening = true;
+        state.isPaused = false;
+        state.nativeRestartFailures = 0;
+
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const useGeminiDirectly =
+          state.voiceEngine === 'gemini' ||
+          (state.voiceEngine === 'auto' && ((isIOS && Boolean(state.apiKey)) || !SR));
+
+        if (useGeminiDirectly) {
+          // Synchronously unlock AudioContext inside user tap gesture
+          const AC = window.AudioContext || window.webkitAudioContext;
+          let ctx = null;
+          if (AC) {
+            try { ctx = new AC(); if (ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch (e) {}
+          }
+          startGeminiAudioEngine(ctx);
+        } else {
+          if (isIOS && !state.apiKey && state.voiceEngine === 'auto') {
+            showToast('Add a Gemini API key for fast continuous iOS transcription');
+          }
+          startNativeCycle();
+        }
+      }
+
+      // =======================================================================
+      // MODALS, SLASH COMMANDS & EXPORT/IMPORT
+      // =======================================================================
+      function openModal(id) {
+        const el = $(id);
+        if (!el) return;
+        if (id === 'bibleModal') populateBibleInputs();
+        if (id === 'apiModal') {
+          if ($('apiKeyInput')) $('apiKeyInput').value = state.apiKey;
+          if ($('modelSelect')) $('modelSelect').value = migrateModelId(state.model);
+          if ($('voiceEngineSelect')) $('voiceEngineSelect').value = state.voiceEngine;
+        }
+        el.classList.remove('hidden');
+      }
+
+      function closeModal(id) {
+        const el = $(id);
+        if (el) el.classList.add('hidden');
+      }
+
+      function renderSlashMenu(query) {
+        const menu = $('slashMenu');
+        if (!menu) return;
+        const q = String(query || '').toLowerCase();
+        const matches = SLASH_COMMANDS.filter((c) => c.cmd.indexOf(q) === 0);
+        if (!matches.length) { menu.classList.add('hidden'); return; }
+        menu.innerHTML = matches.map((m) =>
+          '<button type="button" data-slash="' + m.cmd + '" class="slash-option">' +
+            '<span class="slash-cmd">' + m.cmd + '</span>' +
+            '<span class="slash-desc">' + escapeHtml(m.desc) + '</span>' +
+          '</button>'
+        ).join('');
+        menu.classList.remove('hidden');
+      }
+
+      function hideSlashMenu() {
+        const menu = $('slashMenu');
+        if (menu) menu.classList.add('hidden');
+      }
+
+      function handleCommandSubmit() {
+        const input = $('commandInput');
+        if (!input) return;
+        const raw = input.value.trim();
+        if (!raw) return;
+        input.value = '';
+        hideSlashMenu();
+
+        const parts = raw.split(/\s+/);
+        const cmd = parts[0].toLowerCase();
+        const rest = parts.slice(1).join(' ');
+
+        let mode = state.mode;
+        let useWebLore = state.webLore;
+        let promptText = raw;
+
+        if (cmd === '/npc') { mode = 'npc'; promptText = rest || 'Generate an NPC reaction, stance, and spoken dialogue.'; }
+        else if (cmd === '/dc') { mode = 'rules'; promptText = rest ? ('Starfinder 2e DC and Degrees of Success for: ' + rest) : 'Provide SF2e DC and Degrees of Success.'; }
+        else if (cmd === '/loot') { mode = 'quick'; promptText = rest || 'Generate salvage, gear, and credit payouts for this scene.'; }
+        else if (cmd === '/combat') { mode = 'combat'; promptText = rest || 'Provide immediate SF2e combat tactics, stats, and action economy.'; }
+        else if (cmd === '/lore') { mode = 'lore'; useWebLore = true; promptText = rest || 'Provide Archive in Between lore relevant to the current scene.'; }
+        else if (cmd === '/recap') { mode = 'recap'; promptText = rest || 'Summarize the recent session transcript.'; }
+
+        runStreamingAiRequest({ mode, customPrompt: promptText, useWebLore });
+      }
+
+      function exportSessionJson() {
+        readBibleInputs();
+        saveBible();
+        const bundle = {
+          version: 5,
+          exportedAt: new Date().toISOString(),
+          bible: state.bible,
+          transcript: state.transcript,
+          history: state.history,
+          settings: {
+            mode: state.mode,
+            contextWindow: state.contextWindow,
+            webLore: state.webLore,
+            model: migrateModelId(state.model),
+            voiceEngine: state.voiceEngine
+          }
+        };
+        const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'patchwork-dm-session-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Session exported (.json)');
+      }
+
+      function importSessionFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            if (parsed.bible) {
+              state.bible = mergeLorePackIntoBible(parsed.bible);
+              saveBible();
+              populateBibleInputs();
+            }
+            if (Array.isArray(parsed.transcript)) state.transcript = parsed.transcript;
+            if (Array.isArray(parsed.history)) state.history = parsed.history;
+            if (parsed.settings) {
+              if (parsed.settings.mode) state.mode = parsed.settings.mode;
+              if (parsed.settings.contextWindow) state.contextWindow = String(parsed.settings.contextWindow);
+              if (typeof parsed.settings.webLore === 'boolean') state.webLore = parsed.settings.webLore;
+              if (parsed.settings.model) {
+                state.model = migrateModelId(parsed.settings.model);
+                localStorage.setItem(STORAGE_KEYS.model, state.model);
+              }
+              if (parsed.settings.voiceEngine) {
+                state.voiceEngine = parsed.settings.voiceEngine;
+                localStorage.setItem(STORAGE_KEYS.voiceEngine, state.voiceEngine);
+              }
+            }
+            saveSessionLists();
+            if ($('contextWindowSelect')) $('contextWindowSelect').value = state.contextWindow;
+            renderTranscript();
+            renderHistory();
+            updateModePills();
+            updateToggleButtons();
+            showToast('Session imported successfully');
+          } catch (e) {
+            showToast('Invalid session JSON file');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // =======================================================================
+      // LISTENER-FIRST INITIALIZATION
+      // =======================================================================
+      function bindAllListeners() {
+        window.addEventListener('error', (ev) => {
+          if (ev && ev.message) showToast('Error: ' + ev.message);
+        });
+
+        // Header
+        on($('toggleListenBtn'), 'click', () => {
+          if (!state.isListening) startListening();
+          else stopAllMic(false);
+        });
+        on($('pauseListenBtn'), 'click', () => {
+          if (state.isListening && !state.isPaused) stopAllMic(true);
+          else if (state.isListening && state.isPaused) startListening();
+        });
+        on($('openBibleBtn'), 'click', () => openModal('bibleModal'));
+        on($('openApiBtn'), 'click', () => openModal('apiModal'));
+
+        // Toolbar
+        on($('modeSelector'), 'click', (e) => {
+          const pill = e.target.closest('.mode-pill');
+          if (!pill) return;
+          state.mode = pill.getAttribute('data-mode') || 'quick';
+          updateModePills();
+        });
+
+        on($('autoRespondBtn'), 'click', () => {
+          state.autoRespond = !state.autoRespond;
+          updateToggleButtons();
+          showToast(state.autoRespond ? 'Auto-Respond ON' : 'Auto-Respond OFF');
+        });
+
+        on($('webLoreBtn'), 'click', () => {
+          state.webLore = !state.webLore;
+          updateToggleButtons();
+          showToast(state.webLore ? 'Web Lore ON' : 'Web Lore OFF');
+        });
+
+        on($('generateBtn'), 'click', () => {
+          if (state.isStreaming) {
+            abortActiveDmStream();
+            showToast('Generation stopped');
+            return;
+          }
+          const idx = state.selectedIndex >= 0 && state.selectedIndex < state.transcript.length
+            ? state.selectedIndex
+            : state.transcript.length - 1;
+          const focusLine = idx >= 0 ? state.transcript[idx].text : '';
+          runStreamingAiRequest({ mode: state.mode, focusLine, focusIndex: idx, useWebLore: state.webLore });
+        });
+
+        on($('copyResponseBtn'), 'click', () => {
+          if (state.lastRawResponse) showToast(copyToClipboard(state.lastRawResponse) ? 'Copied' : 'Copy failed');
+        });
+
+        on($('toggleHistoryBtn'), 'click', () => {
+          const panel = $('historyPanel');
+          const btn = $('toggleHistoryBtn');
+          if (!panel) return;
+          const willOpen = panel.classList.contains('hidden');
+          panel.classList.toggle('hidden');
+          if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+
+        on($('historyPanel'), 'click', (e) => {
+          const itemBtn = e.target.closest('.history-item');
+          if (!itemBtn) return;
+          const item = state.history[Number(itemBtn.getAttribute('data-history-index'))];
+          if (!item) return;
+          state.lastRawResponse = item.raw;
+          if ($('responseOutput')) $('responseOutput').innerHTML = formatGmResponse(item.raw);
+          if ($('responseModeBadge')) $('responseModeBadge').textContent = item.badge;
+          if ($('copyResponseBtn')) $('copyResponseBtn').classList.remove('hidden');
+          renderCitations(item.chunks || []);
+          $('historyPanel').classList.add('hidden');
+        });
+
+        // Command box
+        const cmdInput = $('commandInput');
+        on(cmdInput, 'input', () => {
+          const v = cmdInput.value;
+          if (v.charAt(0) === '/' && v.indexOf(' ') === -1) renderSlashMenu(v);
+          else hideSlashMenu();
+        });
+        on(cmdInput, 'keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); handleCommandSubmit(); }
+          else if (e.key === 'Escape') hideSlashMenu();
+        });
+        on($('sendCmdBtn'), 'click', handleCommandSubmit);
+        on($('slashMenu'), 'click', (e) => {
+          const opt = e.target.closest('.slash-option');
+          if (!opt || !cmdInput) return;
+          cmdInput.value = opt.getAttribute('data-slash') + ' ';
+          cmdInput.focus();
+          hideSlashMenu();
+        });
+
+        // Transcript
+        on($('contextWindowSelect'), 'change', (e) => { state.contextWindow = e.target.value; });
+        on($('clearTranscriptBtn'), 'click', () => {
+          state.transcript = [];
+          state.selectedIndex = -1;
+          saveSessionLists();
+          renderTranscript();
+          showToast('Transcript cleared');
+        });
+
+        on($('transcriptList'), 'click', (e) => {
+          const row = e.target.closest('.transcript-row');
+          if (!row) return;
+          const idx = Number(row.getAttribute('data-index'));
+          const item = state.transcript[idx];
+          if (!item) return;
+          state.selectedIndex = idx;
+          renderTranscript();
+          runStreamingAiRequest({ mode: state.mode, focusLine: item.text, focusIndex: idx, useWebLore: state.webLore });
+        });
+
+        on($('transcriptList'), 'scroll', () => {
+          const list = $('transcriptList');
+          const jb = $('jumpLatestBtn');
+          if (!list) return;
+          const nearBottom = (list.scrollHeight - list.scrollTop - list.clientHeight) < 36;
+          state.isAutoScrollPinned = nearBottom;
+          if (jb) jb.classList.toggle('hidden', nearBottom);
+        });
+
+        on($('jumpLatestBtn'), 'click', () => {
+          const list = $('transcriptList');
+          if (list) list.scrollTop = list.scrollHeight;
+          state.isAutoScrollPinned = true;
+          if ($('jumpLatestBtn')) $('jumpLatestBtn').classList.add('hidden');
+        });
+
+        const addManual = () => {
+          const inp = $('manualInput');
+          if (!inp) return;
+          const val = inp.value.trim();
+          if (!val) return;
+          inp.value = '';
+          commitTranscriptLine(val, 'manual');
+        };
+        on($('addManualBtn'), 'click', addManual);
+        on($('manualInput'), 'keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addManual(); } });
+
+        // Session Bible Modal
+        on($('closeBibleBtn'), 'click', () => closeModal('bibleModal'));
+        on($('bibleModal'), 'click', (e) => { if (e.target === $('bibleModal')) closeModal('bibleModal'); });
+        on($('saveBibleBtn'), 'click', () => { readBibleInputs(); saveBible(); closeModal('bibleModal'); showToast('Session Bible saved'); });
+        on($('loadLorePackBtn'), 'click', () => {
+          readBibleInputs();
+          state.bible = mergeLorePackIntoBible(state.bible);
+          saveBible();
+          populateBibleInputs();
+          showToast('Archive in Between Lore Pack merged');
+        });
+        on($('resetBibleBtn'), 'click', () => {
+          state.bible = { ...ARCHIVE_LORE_PACK };
+          saveBible();
+          populateBibleInputs();
+          showToast('Session Bible reset');
+        });
+        on($('bibleRecapBtn'), 'click', () => {
+          closeModal('bibleModal');
+          runStreamingAiRequest({ mode: 'recap', customPrompt: 'Summarize the recent session transcript into Session Recaps.' });
+        });
+        on($('exportSessionBtn'), 'click', exportSessionJson);
+        on($('importSessionBtn'), 'click', () => {
+          const fi = $('importFileInput');
+          if (fi) { fi.value = ''; fi.click(); }
+        });
+        on($('importFileInput'), 'change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) importSessionFile(file);
+        });
+
+        // API Modal
+        on($('closeApiBtn'), 'click', () => closeModal('apiModal'));
+        on($('apiModal'), 'click', (e) => { if (e.target === $('apiModal')) closeModal('apiModal'); });
+        on($('saveApiBtn'), 'click', () => {
+          state.apiKey = $('apiKeyInput') ? $('apiKeyInput').value.trim() : '';
+          state.model = migrateModelId($('modelSelect') ? $('modelSelect').value : 'gemini-3.5-flash-lite');
+          state.voiceEngine = $('voiceEngineSelect') ? $('voiceEngineSelect').value : 'auto';
+          try {
+            localStorage.setItem(STORAGE_KEYS.apiKey, state.apiKey);
+            localStorage.setItem(STORAGE_KEYS.model, state.model);
+            localStorage.setItem(STORAGE_KEYS.voiceEngine, state.voiceEngine);
+          } catch (e) {}
+          updateApiIndicator();
+          closeModal('apiModal');
+          showToast('API & Voice settings saved');
+        });
+        on($('clearApiBtn'), 'click', () => {
+          state.apiKey = '';
+          if ($('apiKeyInput')) $('apiKeyInput').value = '';
+          try { localStorage.removeItem(STORAGE_KEYS.apiKey); } catch (e) {}
+          updateApiIndicator();
+          showToast('API key cleared');
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') { closeModal('bibleModal'); closeModal('apiModal'); hideSlashMenu(); }
+        });
+      }
+
+      function init() {
+        // 1. Bind ALL listeners first so buttons always respond
+        bindAllListeners();
+
+        // 2. Load saved state safely
+        try { loadState(); } catch (e) { showToast('Recovered default state'); }
+
+        // 3. Initial render
+        try {
+          if ($('contextWindowSelect')) $('contextWindowSelect').value = state.contextWindow;
+          updateApiIndicator();
+          updateMicUI();
+          updateModePills();
+          updateToggleButtons();
+          renderTranscript();
+          renderHistory();
+        } catch (e) {
+          showToast('UI init warning');
+        }
+      }
+
+      if (document.readyState !== 'loading') init();
+      else document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
